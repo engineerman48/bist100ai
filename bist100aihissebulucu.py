@@ -10,22 +10,37 @@ warnings.filterwarnings("ignore")
 
 st.set_page_config(page_title="BIST 100 AI Hisse Seçici", page_icon="📈", layout="wide")
 
-BIST100_SEMBOLLER = [
-    "AEFES.IS", "AGHOL.IS", "AKBNK.IS", "AKCNS.IS", "AKFGY.IS", "AKFYE.IS", "AKSA.IS", "AKSEN.IS",
-    "ALARK.IS", "ALFAS.IS", "ALTNY.IS", "ANHYT.IS", "ANSGR.IS", "ARCLK.IS", "ARDYZ.IS", "ASELS.IS",
-    "ASTOR.IS", "AVPGY.IS", "BERA.IS", "BIMAS.IS", "BINHO.IS", "BRSAN.IS", "BRYAT.IS", "BSOKE.IS",
-    "BTCIM.IS", "CANTE.IS", "CCOLA.IS", "CIMSA.IS", "CLEBI.IS", "CWENE.IS", "DOAS.IS", "DOHOL.IS",
-    "ECILC.IS", "ECZYT.IS", "EGEEN.IS", "EKGYO.IS", "ENERY.IS", "ENJSA.IS", "ENKAI.IS", "EREGL.IS",
-    "EUPWR.IS", "EUREN.IS", "FROTO.IS", "GARAN.IS", "GESAN.IS", "GOLTS.IS", "GUBRF.IS", "HALKB.IS",
-    "HEKTS.IS", "ISCTR.IS", "ISGYO.IS", "ISMEN.IS", "IZENR.IS", "KAYSE.IS", "KCAER.IS", "KCHOL.IS",
-    "KLSER.IS", "KONTR.IS", "KONYA.IS", "KOZAA.IS", "KOZAL.IS", "KRDMD.IS", "KTLEV.IS", "LMKDC.IS",
-    "MAVI.IS", "MGROS.IS", "MIATK.IS", "MPARK.IS", "OBAMS.IS", "ODAS.IS", "OTKAR.IS", "OYAKC.IS",
-    "PASEU.IS", "PEKGY.IS", "PETKM.IS", "PGSUS.IS", "QUAGR.IS", "REEDR.IS", "RYGYO.IS", "SAHOL.IS",
-    "SASA.IS", "SDTTR.IS", "SELEC.IS", "SISE.IS", "SKBNK.IS", "SMRTG.IS", "SOKM.IS", "TABGD.IS",
-    "TAVHL.IS", "TCELL.IS", "THYAO.IS", "TKFEN.IS", "TOASO.IS", "TSKB.IS", "TTKOM.IS", "TTRAK.IS",
-    "TUKAS.IS", "TUPRS.IS", "TURSG.IS", "ULKER.IS", "VAKBN.IS", "VESBE.IS", "VESTL.IS", "YEOTK.IS",
-    "YKBNK.IS", "ZOREN.IS"
-]
+BIST100_SEKTORLER = {
+    "AEFES": "İçecek & Gıda", "AGHOL": "Holding", "AKBNK": "Bankacılık", "AKCNS": "Çimento",
+    "AKFGY": "GYO", "AKFYE": "Enerji", "AKSA": "Kimya & Tekstil", "AKSEN": "Enerji",
+    "ALARK": "Holding & Enerji", "ALFAS": "Enerji", "ALTNY": "Savunma & Teknoloji", "ANHYT": "Sigorta",
+    "ANSGR": "Sigorta", "ARCLK": "Dayanıklı Tüketim", "ARDYZ": "Yazılım & Bilişim", "ASELS": "Savunma & Teknoloji",
+    "ASTOR": "Enerji & Elektrik", "AVPGY": "GYO", "BERA": "Holding", "BIMAS": "Perakende",
+    "BINHO": "Holding & Teknoloji", "BRSAN": "Demir Çelik & Boru", "BRYAT": "Holding", "BSOKE": "Çimento",
+    "BTCIM": "Çimento", "CANTE": "Enerji", "CCOLA": "İçecek & Gıda", "CIMSA": "Çimento",
+    "CLEBI": "Havacılık & Hizmet", "CWENE": "Enerji", "DOAS": "Otomotiv", "DOHOL": "Holding",
+    "ECILC": "İlaç & Sağlık", "ECZYT": "Holding", "EGEEN": "Otomotiv Yan Sanayi", "EKGYO": "GYO",
+    "ENERY": "Enerji", "ENJSA": "Enerji", "ENKAI": "İnşaat & Enerji", "EREGL": "Demir Çelik",
+    "EUPWR": "Enerji & Elektrik", "EUREN": "Cam & Yapı", "FROTO": "Otomotiv", "GARAN": "Bankacılık",
+    "GESAN": "Enerji & Elektrik", "GOLTS": "Çimento", "GUBRF": "Kimya & Gübre", "HALKB": "Bankacılık",
+    "HEKTS": "Kimya & Tarım", "ISCTR": "Bankacılık", "ISGYO": "GYO", "ISMEN": "Aracı Kurum & Finans",
+    "IZENR": "Enerji", "KAYSE": "Gıda & Şeker", "KCAER": "Demir Çelik", "KCHOL": "Holding",
+    "KLSER": "Seramik & Yapı", "KONTR": "Teknoloji & Enerji", "KONYA": "Çimento", "KOZAA": "Madencilik",
+    "KOZAL": "Madencilik", "KRDMD": "Demir Çelik", "KTLEV": "Finans", "LMKDC": "Çimento",
+    "MAVI": "Tekstil & Perakende", "MGROS": "Perakende", "MIATK": "Yazılım & Teknoloji", "MPARK": "Sağlık",
+    "OBAMS": "Gıda", "ODAS": "Enerji", "OTKAR": "Otomotiv & Savunma", "OYAKC": "Çimento",
+    "PASEU": "Lojistik", "PEKGY": "GYO", "PETKM": "Petrokimya", "PGSUS": "Havacılık",
+    "QUAGR": "Seramik & Yapı", "REEDR": "Teknoloji", "RYGYO": "GYO", "SAHOL": "Holding",
+    "SASA": "Kimya & Polyester", "SDTTR": "Savunma & Teknoloji", "SELEC": "İlaç & Sağlık", "SISE": "Cam & Kimya",
+    "SKBNK": "Bankacılık", "SMRTG": "Enerji", "SOKM": "Perakende", "TABGD": "Gıda & Restoran",
+    "TAVHL": "Havacılık", "TCELL": "İletişim", "THYAO": "Havacılık", "TKFEN": "Holding & İnşaat",
+    "TOASO": "Otomotiv", "TSKB": "Bankacılık", "TTKOM": "İletişim", "TTRAK": "Otomotiv",
+    "TUKAS": "Gıda", "TUPRS": "Enerji & Rafineri", "TURSG": "Sigorta", "ULKER": "Gıda",
+    "VAKBN": "Bankacılık", "VESBE": "Dayanıklı Tüketim", "VESTL": "Dayanıklı Tüketim", "YEOTK": "Enerji & Teknoloji",
+    "YKBNK": "Bankacılık", "ZOREN": "Enerji"
+}
+
+BIST100_SEMBOLLER = [f"{k}.IS" for k in BIST100_SEKTORLER.keys()]
 
 def rsi_hesapla(seri, periyot=14):
     delta = seri.diff()
@@ -34,9 +49,56 @@ def rsi_hesapla(seri, periyot=14):
     rs = kazanc / kayip
     return 100 - (100 / (1 + rs))
 
+def mali_tablodan_hesapla(hisse, son_fiyat):
+    fk, pddd, roe, gelir_buyume, net_marj, borc_oz = np.nan, np.nan, np.nan, np.nan, np.nan, np.nan
+    try:
+        hisse_adedi = getattr(hisse.fast_info, "shares", None)
+        piyasa_degeri = getattr(hisse.fast_info, "market_cap", None)
+        if not piyasa_degeri and hisse_adedi:
+            piyasa_degeri = son_fiyat * hisse_adedi
+
+        gelir_tablosu = hisse.income_stmt
+        bilanco = hisse.balance_sheet
+
+        net_kar = np.nan
+        if gelir_tablosu is not None and not gelir_tablosu.empty:
+            for kalem in ["Net Income", "Net Income Common Stockholders"]:
+                if kalem in gelir_tablosu.index:
+                    net_kar = gelir_tablosu.loc[kalem].dropna().iloc[0]
+                    break
+            if "Total Revenue" in gelir_tablosu.index:
+                cirolar = gelir_tablosu.loc["Total Revenue"].dropna()
+                if len(cirolar) >= 1 and cirolar.iloc[0] > 0 and pd.notnull(net_kar):
+                    net_marj = net_kar / cirolar.iloc[0]
+                if len(cirolar) >= 2 and cirolar.iloc[1] > 0:
+                    gelir_buyume = (cirolar.iloc[0] - cirolar.iloc[1]) / cirolar.iloc[1]
+
+        ozsermaye = np.nan
+        toplam_borc = np.nan
+        if bilanco is not None and not bilanco.empty:
+            for kalem in ["Stockholders Equity", "Total Equity Gross Minority Interest"]:
+                if kalem in bilanco.index:
+                    ozsermaye = bilanco.loc[kalem].dropna().iloc[0]
+                    break
+            for kalem in ["Total Debt", "Long Term Debt"]:
+                if kalem in bilanco.index:
+                    toplam_borc = bilanco.loc[kalem].dropna().iloc[0]
+                    break
+
+        if piyasa_degeri and pd.notnull(net_kar) and net_kar > 0:
+            fk = piyasa_degeri / net_kar
+        if piyasa_degeri and pd.notnull(ozsermaye) and ozsermaye > 0:
+            pddd = piyasa_degeri / ozsermaye
+        if pd.notnull(net_kar) and pd.notnull(ozsermaye) and ozsermaye > 0:
+            roe = net_kar / ozsermaye
+        if pd.notnull(toplam_borc) and pd.notnull(ozsermaye) and ozsermaye > 0:
+            borc_oz = (toplam_borc / ozsermaye) * 100
+    except Exception:
+        pass
+    return fk, pddd, roe, gelir_buyume, net_marj, borc_oz
 @st.cache_data(ttl=3600)
 def verileri_getir(secili_semboller):
-    veri_listesi = []
+    veri_listesi = list()
     ilerleme_cubugu = st.progress(0)
     durum_metni = st.empty()
     
@@ -49,19 +111,18 @@ def verileri_getir(secili_semboller):
         xu100_1ay_getiri = 0.0
 
     for i, sembol in enumerate(secili_semboller):
-        durum_metni.text(f"Analiz ediliyor ({i+1}/{toplam}): {sembol.replace('.IS', '')}")
+        kisa_ad = sembol.replace(".IS", "")
+        durum_metni.text(f"Analiz ediliyor ({i+1}/{toplam}): {kisa_ad}")
         ilerleme_cubugu.progress((i + 1) / toplam)
         
         try:
             hisse = yf.Ticker(sembol)
-            bilgi = hisse.info
             gecmis = hisse.history(period="1y")
             
             if gecmis.empty or len(gecmis) < 65:
                 continue
 
             son_fiyat = gecmis["Close"].iloc[-1]
-            
             getiri_1ay = ((son_fiyat - gecmis["Close"].iloc[-22]) / gecmis["Close"].iloc[-22]) * 100
             getiri_3ay = ((son_fiyat - gecmis["Close"].iloc[-65]) / gecmis["Close"].iloc[-65]) * 100
             
@@ -70,6 +131,11 @@ def verileri_getir(secili_semboller):
             sma50 = gecmis["Close"].rolling(50).mean().iloc[-1]
             sma50_fark = ((son_fiyat - sma50) / sma50) * 100 if pd.notnull(sma50) and sma50 > 0 else 0.0
 
+            try:
+                bilgi = hisse.info
+            except Exception:
+                bilgi = dict()
+
             fk = bilgi.get("trailingPE", np.nan)
             pddd = bilgi.get("priceToBook", np.nan)
             roe = bilgi.get("returnOnEquity", np.nan)
@@ -77,9 +143,21 @@ def verileri_getir(secili_semboller):
             net_marj = bilgi.get("profitMargins", np.nan)
             borc_ozsermaye = bilgi.get("debtToEquity", np.nan)
 
+            # Bulut sunucusunda hisse.info engellenirse mali tablolardan otomatik hesapla
+            if pd.isnull(fk) or pd.isnull(pddd):
+                y_fk, y_pddd, y_roe, y_gelir, y_marj, y_borc = mali_tablodan_hesapla(hisse, son_fiyat)
+                if pd.isnull(fk): fk = y_fk
+                if pd.isnull(pddd): pddd = y_pddd
+                if pd.isnull(roe): roe = y_roe
+                if pd.isnull(gelir_buyume): gelir_buyume = y_gelir
+                if pd.isnull(net_marj): net_marj = y_marj
+                if pd.isnull(borc_ozsermaye): borc_ozsermaye = y_borc
+
+            sektor_adi = BIST100_SEKTORLER.get(kisa_ad, bilgi.get("sector", "Diğer"))
+
             veri_listesi.append({
-                "Hisse": sembol.replace(".IS", ""),
-                "Sektör": bilgi.get("sector", "Bilinmiyor"),
+                "Hisse": kisa_ad,
+                "Sektör": sektor_adi,
                 "Fiyat (TL)": round(float(son_fiyat), 2),
                 "F/K": round(float(fk), 2) if pd.notnull(fk) and fk > 0 else np.nan,
                 "PD/DD": round(float(pddd), 2) if pd.notnull(pddd) and pddd > 0 else np.nan,
