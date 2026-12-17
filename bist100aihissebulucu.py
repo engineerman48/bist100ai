@@ -1,0 +1,219 @@
+import streamlit as st
+import yfinance as yf
+import pandas as pd
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.preprocessing import StandardScaler
+import warnings
+
+warnings.filterwarnings("ignore")
+
+st.set_page_config(page_title="BIST 100 AI Hisse Seçici", page_icon="📈", layout="wide")
+
+BIST100_SEMBOLLER = [
+    "AEFES.IS", "AGHOL.IS", "AKBNK.IS", "AKCNS.IS", "AKFGY.IS", "AKFYE.IS", "AKSA.IS", "AKSEN.IS",
+    "ALARK.IS", "ALFAS.IS", "ALTNY.IS", "ANHYT.IS", "ANSGR.IS", "ARCLK.IS", "ARDYZ.IS", "ASELS.IS",
+    "ASTOR.IS", "AVPGY.IS", "BERA.IS", "BIMAS.IS", "BINHO.IS", "BRSAN.IS", "BRYAT.IS", "BSOKE.IS",
+    "BTCIM.IS", "CANTE.IS", "CCOLA.IS", "CIMSA.IS", "CLEBI.IS", "CWENE.IS", "DOAS.IS", "DOHOL.IS",
+    "ECILC.IS", "ECZYT.IS", "EGEEN.IS", "EKGYO.IS", "ENERY.IS", "ENJSA.IS", "ENKAI.IS", "EREGL.IS",
+    "EUPWR.IS", "EUREN.IS", "FROTO.IS", "GARAN.IS", "GESAN.IS", "GOLTS.IS", "GUBRF.IS", "HALKB.IS",
+    "HEKTS.IS", "ISCTR.IS", "ISGYO.IS", "ISMEN.IS", "IZENR.IS", "KAYSE.IS", "KCAER.IS", "KCHOL.IS",
+    "KLSER.IS", "KONTR.IS", "KONYA.IS", "KOZAA.IS", "KOZAL.IS", "KRDMD.IS", "KTLEV.IS", "LMKDC.IS",
+    "MAVI.IS", "MGROS.IS", "MIATK.IS", "MPARK.IS", "OBAMS.IS", "ODAS.IS", "OTKAR.IS", "OYAKC.IS",
+    "PASEU.IS", "PEKGY.IS", "PETKM.IS", "PGSUS.IS", "QUAGR.IS", "REEDR.IS", "RYGYO.IS", "SAHOL.IS",
+    "SASA.IS", "SDTTR.IS", "SELEC.IS", "SISE.IS", "SKBNK.IS", "SMRTG.IS", "SOKM.IS", "TABGD.IS",
+    "TAVHL.IS", "TCELL.IS", "THYAO.IS", "TKFEN.IS", "TOASO.IS", "TSKB.IS", "TTKOM.IS", "TTRAK.IS",
+    "TUKAS.IS", "TUPRS.IS", "TURSG.IS", "ULKER.IS", "VAKBN.IS", "VESBE.IS", "VESTL.IS", "YEOTK.IS",
+    "YKBNK.IS", "ZOREN.IS"
+]
+
+def rsi_hesapla(seri, periyot=14):
+    delta = seri.diff()
+    kazanc = (delta.where(delta > 0, 0)).rolling(window=periyot).mean()
+    kayip = (-delta.where(delta < 0, 0)).rolling(window=periyot).mean()
+    rs = kazanc / kayip
+    return 100 - (100 / (1 + rs))
+
+@st.cache_data(ttl=3600)
+def verileri_getir(secili_semboller):
+    veri_listesi = []
+    ilerleme_cubugu = st.progress(0)
+    durum_metni = st.empty()
+    
+    toplam = len(secili_semboller)
+    
+    try:
+        xu100 = yf.Ticker("XU100.IS").history(period="1y")
+        xu100_1ay_getiri = ((xu100["Close"].iloc[-1] - xu100["Close"].iloc[-22]) / xu100["Close"].iloc[-22]) * 100 if len(xu100) > 22 else 0.0
+    except Exception:
+        xu100_1ay_getiri = 0.0
+
+    for i, sembol in enumerate(secili_semboller):
+        durum_metni.text(f"Analiz ediliyor ({i+1}/{toplam}): {sembol.replace('.IS', '')}")
+        ilerleme_cubugu.progress((i + 1) / toplam)
+        
+        try:
+            hisse = yf.Ticker(sembol)
+            bilgi = hisse.info
+            gecmis = hisse.history(period="1y")
+            
+            if gecmis.empty or len(gecmis) < 65:
+                continue
+
+            son_fiyat = gecmis["Close"].iloc[-1]
+            
+            getiri_1ay = ((son_fiyat - gecmis["Close"].iloc[-22]) / gecmis["Close"].iloc[-22]) * 100
+            getiri_3ay = ((son_fiyat - gecmis["Close"].iloc[-65]) / gecmis["Close"].iloc[-65]) * 100
+            
+            rsi = rsi_hesapla(gecmis["Close"]).iloc[-1]
+            volatilite = gecmis["Close"].pct_change().std() * np.sqrt(252) * 100
+            sma50 = gecmis["Close"].rolling(50).mean().iloc[-1]
+            sma50_fark = ((son_fiyat - sma50) / sma50) * 100 if pd.notnull(sma50) and sma50 > 0 else 0.0
+
+            fk = bilgi.get("trailingPE", np.nan)
+            pddd = bilgi.get("priceToBook", np.nan)
+            roe = bilgi.get("returnOnEquity", np.nan)
+            gelir_buyume = bilgi.get("revenueGrowth", np.nan)
+            net_marj = bilgi.get("profitMargins", np.nan)
+            borc_ozsermaye = bilgi.get("debtToEquity", np.nan)
+
+            veri_listesi.append({
+                "Hisse": sembol.replace(".IS", ""),
+                "Sektör": bilgi.get("sector", "Bilinmiyor"),
+                "Fiyat (TL)": round(float(son_fiyat), 2),
+                "F/K": round(float(fk), 2) if pd.notnull(fk) and fk > 0 else np.nan,
+                "PD/DD": round(float(pddd), 2) if pd.notnull(pddd) and pddd > 0 else np.nan,
+                "ROE (%)": round(float(roe) * 100, 1) if pd.notnull(roe) else np.nan,
+                "Gelir Büyümesi (%)": round(float(gelir_buyume) * 100, 1) if pd.notnull(gelir_buyume) else np.nan,
+                "Net Marj (%)": round(float(net_marj) * 100, 1) if pd.notnull(net_marj) else np.nan,
+                "Borç/Özsermaye": round(float(borc_ozsermaye), 1) if pd.notnull(borc_ozsermaye) else np.nan,
+                "RSI (14)": round(float(rsi), 1) if pd.notnull(rsi) else 50.0,
+                "SMA50 Fark (%)": round(float(sma50_fark), 1),
+                "Volatilite (%)": round(float(volatilite), 1) if pd.notnull(volatilite) else 30.0,
+                "1 Ay Getiri (%)": round(float(getiri_1ay), 1) if pd.notnull(getiri_1ay) else 0.0,
+                "3 Ay Getiri (%)": round(float(getiri_3ay), 1) if pd.notnull(getiri_3ay) else 0.0,
+                "Endeks Üstü (1 Ay)": round(float(getiri_1ay - xu100_1ay_getiri), 1) if pd.notnull(getiri_1ay) else 0.0
+            })
+        except Exception:
+            continue
+
+    ilerleme_cubugu.empty()
+    durum_metni.empty()
+    return pd.DataFrame(veri_listesi), round(float(xu100_1ay_getiri), 2)
+
+def makine_ogrenimi_tahmini(df):
+    if df.empty or len(df) < 5:
+        return df, None
+
+    model_df = df.copy()
+    
+    ozellikler = [
+        "F/K", "PD/DD", "ROE (%)", "Gelir Büyümesi (%)", 
+        "Net Marj (%)", "Borç/Özsermaye", "RSI (14)", 
+        "SMA50 Fark (%)", "Volatilite (%)"
+    ]
+
+    tum_sayisal = ozellikler + ["Endeks Üstü (1 Ay)", "3 Ay Getiri (%)"]
+    for col in tum_sayisal:
+        model_df[col] = pd.to_numeric(model_df[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
+        medyan_deger = model_df[col].median()
+        model_df[col] = model_df[col].fillna(medyan_deger if pd.notnull(medyan_deger) else 0.0)
+
+    scaler = StandardScaler()
+    X = scaler.fit_transform(model_df[ozellikler])
+    
+    y = (model_df["Endeks Üstü (1 Ay)"] * 0.4) + (model_df["3 Ay Getiri (%)"] * 0.3) + (model_df["ROE (%)"] * 0.3)
+    y = pd.Series(y).fillna(0.0).values
+
+    rf_model = RandomForestRegressor(n_estimators=200, max_depth=6, random_state=42)
+    rf_model.fit(X, y)
+
+    ham_tahmin = rf_model.predict(X)
+    min_t, max_t = ham_tahmin.min(), ham_tahmin.max()
+    if max_t > min_t:
+        df["AI Skor (0-100)"] = (((ham_tahmin - min_t) / (max_t - min_t)) * 100).round(1)
+    else:
+        df["AI Skor (0-100)"] = 50.0
+
+    def karar_ver(skor):
+        if skor >= 70:
+            return "🚀 Güçlü Endeks Üstü Aday"
+        elif skor >= 50:
+            return "⚖️ Nötr / Tut"
+        else:
+            return "⚠️ Düşük Performans"
+
+    df["AI Görüşü"] = df["AI Skor (0-100)"].apply(karar_ver)
+    
+    onem_df = pd.DataFrame({
+        "Kriter": ozellikler,
+        "Ağırlık (%)": (rf_model.feature_importances_ * 100).round(1)
+    }).sort_values(by="Ağırlık (%)", ascending=False)
+
+    return df.sort_values(by="AI Skor (0-100)", ascending=False).reset_index(drop=True), onem_df
+
+st.title("🤖 BIST 100 Yapay Zeka (Machine Learning) Hisse Tarayıcı")
+st.markdown("Bu uygulama, **Random Forest** makine öğrenimi algoritmasını kullanarak BIST 100 şirketlerinin temel ve teknik verilerini analiz eder ve endeks üstü getiri potansiyeli taşıyan hisseleri sıralar.")
+
+st.sidebar.header("⚙️ Tarama Ayarları")
+tarama_kapsami = st.sidebar.radio(
+    "Tarama Kapsamı Seçin:",
+    ("Hızlı Test (İlk 25 Hisse)", "Tüm BIST 100 (100+ Hisse - ~1.5 Dk)")
+)
+
+secilen_liste = BIST100_SEMBOLLER[:25] if "Hızlı" in tarama_kapsami else BIST100_SEMBOLLER
+
+min_skor = st.sidebar.slider("Minimum AI Skoru Filtresi", 0, 100, 0)
+sektor_filtre = st.sidebar.checkbox("Sadece 'Güçlü Endeks Üstü Aday'ları Göster", value=False)
+
+if st.sidebar.button("🔄 Verileri Güncelle ve Analizi Başlat", type="primary"):
+    st.cache_data.clear()
+
+ham_veri, xu100_getiri = verileri_getir(secilen_liste)
+
+if not ham_veri.empty:
+    sonuc_df, onem_df = makine_ogrenimi_tahmini(ham_veri)
+
+    gosterilecek_df = sonuc_df[sonuc_df["AI Skor (0-100)"] >= min_skor]
+    if sektor_filtre:
+        gosterilecek_df = gosterilecek_df[gosterilecek_df["AI Skor (0-100)"] >= 70]
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Taranan Hisse Sayısı", len(sonuc_df))
+    col2.metric("BIST 100 Son 1 Ay Getiri", f"%{xu100_getiri}")
+    col3.metric("En Yüksek AI Skorlu Hisse", sonuc_df.iloc[0]["Hisse"], f"Skor: {sonuc_df.iloc[0]['AI Skor (0-100)']}")
+    col4.metric("Güçlü Aday Sayısı", len(sonuc_df[sonuc_df["AI Skor (0-100)"] >= 70]))
+
+    st.divider()
+
+    sol_kolon, sag_kolon = st.columns([2.5, 1])
+
+    with sol_kolon:
+        st.subheader("📊 Yapay Zeka Hisse Sıralaması")
+        st.dataframe(
+            gosterilecek_df,
+            use_container_width=True,
+            height=550,
+            column_config={
+                "AI Skor (0-100)": st.column_config.ProgressColumn(
+                    "AI Skor (0-100)",
+                    help="Makine öğrenimi modelinin verdiği endeks üstü getiri potansiyel skoru",
+                    format="%.1f",
+                    min_value=0,
+                    max_value=100,
+                ),
+            }
+        )
+        
+        csv = gosterilecek_df.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
+        st.download_button(
+            label="📥 Sonuçları Excel (CSV) Olarak İndir",
+            data=csv,
+            file_name="bist100_ai_analiz.csv",
+            mime="text/csv",
+        )
+
+    with sag_kolon:
+        st.subheader("🧠 Model Karar Kriterleri")
+        st.caption("Random Forest modelinin puanlama yaparken hangi metriğe ne kadar ağırlık verdiğini gösterir:")
+        st.bar_chart(onem_df.set_index("Kriter"))
